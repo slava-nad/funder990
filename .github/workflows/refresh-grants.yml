@@ -1,0 +1,36 @@
+name: Refresh Grants.gov Federal Grants Feed
+
+on:
+  schedule:
+    - cron: "15 12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch live Grants.gov opportunities
+        run: python3 scripts/fetch_grants_gov.py --out data/grants_gov.json
+
+      - name: Commit updated feed if changed
+        run: |
+          if [ -n "$(git status --porcelain data/grants_gov.json)" ]; then
+            git config user.name "slava-nad"
+            git config user.email "slava-nad@users.noreply.github.com"
+            git add data/grants_gov.json
+            git commit -m "chore: daily Grants.gov feed refresh ($(date -u +%Y-%m-%d))"
+            git push
+          else
+            echo "No changes in Grants.gov feed."
+          fi

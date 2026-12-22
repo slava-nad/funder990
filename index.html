@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Funder990 — Free US Private Foundation (IRS 990-PF) &amp; Grants.gov Finder</title>
+  <meta name="description" content="Search 5,000 active US private foundations by state, cause, grant size, unsolicited policy, and real IRS Form 990-PF Part XIV grants paid — plus live Grants.gov federal opportunities.">
+  <link rel="canonical" href="https://slava-nad.github.io/funder990/">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="pilot-banner">
+    <div class="container">
+      <div><strong>Free 7-Day Pilot:</strong> 5,000 active US private foundations across all 50 states + DC (parsed from official 2026 IRS 990-PF XML filings) + live Grants.gov feed.</div>
+      <div>Full 120,000+ index &amp; weekly alerts coming in Pro ($15/mo) · <a href="#alerts">Join waitlist or reserve early access ↓</a></div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-mark">990</div>
+        <div>
+          <span class="brand-title">Funder990</span>
+          <span class="brand-sub">IRS Form 990-PF Funder Finder &amp; Grants.gov Feed</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <a href="#alerts" class="btn btn-outline btn-sm">Free Weekly Alerts</a>
+        <a href="#pro-reserve" class="btn btn-primary btn-sm">Reserve Pro ($15/mo)</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container">
+      <h1>Find active US private foundations that actually fund nonprofits like yours</h1>
+      <p class="hero-lead">Built directly from official public IRS Form 990-PF filings (IRC §6104) and the Grants.gov API. Search by state, cause, typical grant size, unsolicited application policy, and real past recipients — no $200+/mo subscription required.</p>
+      <div class="stats-strip" id="stats-strip">
+        <div class="stat-card">
+          <div class="stat-val" id="stat-foundations">5,000</div>
+          <div class="stat-lbl">Active US 990-PF Foundations</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="stat-states">51</div>
+          <div class="stat-lbl">US States + DC Covered</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="stat-grants">239,122</div>
+          <div class="stat-lbl">Real Part XIV Grants Parsed</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="stat-dollars">$27.8B</div>
+          <div class="stat-lbl">Annual Grants Paid</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="stat-fed">433</div>
+          <div class="stat-lbl">Open Grants.gov Opportunities</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <div class="tabs-bar" role="tablist">
+      <button class="tab-btn active" id="tab-btn-pf" role="tab" aria-selected="true" data-tab="pf">
+        Private Foundations (IRS 990-PF) <span class="tab-pill" id="pill-pf">5,000</span>
+      </button>
+      <button class="tab-btn" id="tab-btn-gov" role="tab" aria-selected="false" data-tab="gov">
+        Federal Grants (Grants.gov) <span class="tab-pill" id="pill-gov">433</span>
+      </button>
+    </div>
+
+    <!-- TAB 1: PRIVATE FOUNDATIONS -->
+    <section id="panel-pf" role="tabpanel">
+      <div class="filter-panel">
+        <div class="search-row">
+          <input type="search" id="pf-search" class="search-input" placeholder="Search foundation name, city, EIN, past recipient, or grant purpose (e.g. 'food bank', 'scholarship', 'Austin', 'youth')..." autocomplete="off">
+          <button type="button" id="pf-reset" class="btn btn-outline">Reset</button>
+        </div>
+        <div class="filters-grid">
+          <div class="filter-field">
+            <label for="pf-state">State</label>
+            <select id="pf-state"><option value="">All 50 States + DC</option></select>
+          </div>
+          <div class="filter-field">
+            <label for="pf-cat">Cause / NTEE Category</label>
+            <select id="pf-cat"><option value="">All Causes</option></select>
+          </div>
+          <div class="filter-field">
+            <label for="pf-size">Median Grant Size</label>
+            <select id="pf-size">
+              <option value="">Any Grant Size</option>
+              <option value="lt5k">Under $5,000</option>
+              <option value="5k-25k">$5,000 – $25,000</option>
+              <option value="25k-100k">$25,000 – $100,000</option>
+              <option value="100k+">$100,000+</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="pf-uns">Application Policy</label>
+            <select id="pf-uns">
+              <option value="">All Policies</option>
+              <option value="1">Accepts Unsolicited / App Info Listed</option>
+              <option value="0">Preselected Organizations Only</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="pf-sort">Sort By</label>
+            <select id="pf-sort">
+              <option value="tot_desc">Total Grants Paid (High → Low)</option>
+              <option value="med_desc">Median Grant (High → Low)</option>
+              <option value="med_asc">Median Grant (Low → High)</option>
+              <option value="cnt_desc">Number of Grants (High → Low)</option>
+              <option value="name_asc">Foundation Name (A → Z)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="results-bar">
+        <div id="pf-count">Loading 5,000 IRS 990-PF foundations...</div>
+        <div>Click any foundation to inspect real Part XIV grants, EIN, contact details, and copy a funder brief.</div>
+      </div>
+
+      <div id="pf-list" class="results-list">
+        <div class="loading-box">Loading official IRS 990-PF dataset...</div>
+      </div>
+
+      <div class="pagination" id="pf-pagination" hidden>
+        <button type="button" id="pf-prev" class="btn btn-outline btn-sm">← Previous</button>
+        <span id="pf-page-info" class="mono"></span>
+        <button type="button" id="pf-next" class="btn btn-outline btn-sm">Next →</button>
+      </div>
+    </section>
+
+    <!-- TAB 2: GRANTS.GOV FEDERAL GRANTS -->
+    <section id="panel-gov" role="tabpanel" hidden>
+      <div class="filter-panel">
+        <div class="search-row">
+          <input type="search" id="gov-search" class="search-input" placeholder="Search federal grant title, agency, opportunity number, or CFDA/ALN..." autocomplete="off">
+          <button type="button" id="gov-reset" class="btn btn-outline">Reset</button>
+        </div>
+        <div class="filters-grid">
+          <div class="filter-field">
+            <label for="gov-agency">Federal Agency</label>
+            <select id="gov-agency"><option value="">All Agencies</option></select>
+          </div>
+          <div class="filter-field">
+            <label for="gov-sort">Sort By</label>
+            <select id="gov-sort">
+              <option value="close_asc">Closing Soonest</option>
+              <option value="open_desc">Most Recently Posted</option>
+              <option value="agency_asc">Agency (A → Z)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="results-bar">
+        <div id="gov-count">Loading Grants.gov feed...</div>
+        <div id="gov-updated">Refreshed daily via Grants.gov official API (nonprofit-eligible, posted).</div>
+      </div>
+
+      <div class="grants-table-wrap">
+        <table class="grants-table">
+          <thead>
+            <tr>
+              <th>Opportunity</th>
+              <th>Agency</th>
+              <th>Posted</th>
+              <th>Closes</th>
+              <th>Link</th>
+            </tr>
+          </thead>
+          <tbody id="gov-tbody">
+            <tr><td colspan="5" style="text-align:center;padding:32px;color:#64748b;">Loading open federal grants...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination" id="gov-pagination" hidden>
+        <button type="button" id="gov-prev" class="btn btn-outline btn-sm">← Previous</button>
+        <span id="gov-page-info" class="mono"></span>
+        <button type="button" id="gov-next" class="btn btn-outline btn-sm">Next →</button>
+      </div>
+    </section>
+
+    <!-- WAITLIST & $15/MO PRO RESERVE -->
+    <section class="cta-section" id="alerts">
+      <div class="cta-section-head">
+        <h2>Want the full 120,000+ foundation index &amp; weekly grant alerts?</h2>
+        <p>This 7-day pilot covers 5,000 active US foundations for free. Tell us whether you want free weekly alerts or want to reserve Pro early access ($15/mo or $129/yr — no charge today).</p>
+      </div>
+      <div class="cta-grid">
+        <div class="cta-card">
+          <div>
+            <h3>Free Weekly Grant Alerts</h3>
+            <div class="cta-price">$0 / month — Free Waitlist</div>
+            <p>Get a concise weekly email with newly posted nonprofit-eligible Grants.gov opportunities and newly parsed 990-PF foundation updates.</p>
+            <ul>
+              <li>Filtered by your state &amp; primary cause</li>
+              <li>No spam, unsubscribe anytime</li>
+              <li>Help shape which filters we build next</li>
+            </ul>
+          </div>
+          <div>
+            <form class="cta-form" id="form-waitlist" data-intent="free_waitlist">
+              <input type="email" name="email" required placeholder="you@yournonprofit.org">
+              <input type="text" name="focus" placeholder="Optional: Your state &amp; cause (e.g. TX, youth education)">
+              <button type="submit" class="btn btn-outline">Join Free Weekly Alerts</button>
+            </form>
+            <div class="cta-msg" id="msg-waitlist" hidden></div>
+          </div>
+        </div>
+
+        <div class="cta-card pro" id="pro-reserve">
+          <div>
+            <h3>Reserve Funder990 Pro Early Access</h3>
+            <div class="cta-price">$15 / month or $129 / year — No charge today</div>
+            <p>Built for small 501(c)(3)s and independent grant writers priced out of Candid ($219/mo) and Instrumentl ($299/mo).</p>
+            <ul>
+              <li><strong>All 120,000+</strong> active US IRS 990-PF private foundations</li>
+              <li>Search by <strong>recipient state</strong>, grant purpose &amp; multi-year giving history</li>
+              <li>Saved searches, CSV export &amp; weekly email alerts</li>
+            </ul>
+          </div>
+          <div>
+            <form class="cta-form" id="form-reserve" data-intent="reserve_15_pro">
+              <input type="email" name="email" required placeholder="you@yournonprofit.org">
+              <input type="text" name="focus" placeholder="Optional: Your state &amp; biggest grant-research headache">
+              <button type="submit" class="btn btn-primary">Reserve $15/mo Early Access (No Charge)</button>
+            </form>
+            <div class="cta-msg" id="msg-reserve" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOUNDATION DETAIL MODAL -->
+  <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-title"></h2>
+          <div id="modal-sub" class="f-meta"></div>
+        </div>
+        <button type="button" class="modal-close" id="modal-close" aria-label="Close">×</button>
+      </div>
+      <div class="modal-stats" id="modal-stats"></div>
+      <div id="modal-note" class="modal-note" hidden></div>
+      <div class="modal-actions" id="modal-actions"></div>
+      <h3 style="margin:12px 0 6px;font-size:15px;">Sample Real Grants Paid (IRS Form 990-PF, Part XIV)</h3>
+      <div style="overflow-x:auto;">
+        <table class="modal-grants-table">
+          <thead>
+            <tr>
+              <th>Recipient</th>
+              <th>Location</th>
+              <th class="num">Amount</th>
+              <th>Purpose</th>
+            </tr>
+          </thead>
+          <tbody id="modal-grants-body"></tbody>
+        </table>
+      </div>
+      <p style="margin:14px 0 0;font-size:12px;color:#64748b;" id="modal-source-note"></p>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p><strong>Funder990</strong> — Independent Phase 0 pilot built on public US government open data: IRS Form 990-PF XML filings (IRC §6104, 2026 TEOS release), IRS Exempt Organizations Business Master File (EO BMF), and the official Grants.gov Search API.</p>
+      <p>Not affiliated with the IRS, Grants.gov, or ProPublica. Foundation guidelines and unsolicited application policies change — always confirm current eligibility directly with each funder before applying. Contact: <a href="mailto:slavanad@mail.grokbot.com">slavanad@mail.grokbot.com</a></p>
+    </div>
+  </footer>
+
+  <iframe name="funder990_form_sink" style="display:none;" title="Form submission sink"></iframe>
+  <script src="./app.js"></script>
+</body>
+</html>
