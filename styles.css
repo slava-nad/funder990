@@ -501,6 +501,10 @@ table.grants-table tr:hover td { background: #f8fafc; }
   font-size: 13.5px;
   line-height: 1.45;
 }
+.cta-msg-ok { background: #d1fae5; border: 1px solid #10b981; color: #065f46; font-weight: 600; }
+.cta-msg-warn { background: #fef3c7; color: #92400e; }
+.cta-msg-warn a { color: #92400e; }
+.cta-form button[disabled] { opacity: .65; cursor: wait; }
 .cta-msg a { font-weight: 700; color: #065f46; text-decoration: underline; }
 
 /* Modal Drawer */

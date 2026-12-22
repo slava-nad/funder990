@@ -13,15 +13,14 @@
     } catch (_) {}
   }
 
-  // Optional zero-backend form endpoint config:
-  // If googleFormAction + entry IDs OR web3formsKey are set, forms submit silently in-page.
-  // Otherwise, forms record the intent metric and open a pre-filled mailto to slavanad@mail.grokbot.com
-  // with a copyable fallback so no submission is ever silently dropped.
+  // In-page form backend: FormSubmit (free, no account) delivers submissions to the project mailbox.
+  // The request is a real fetch POST (no mail client opened). mailto is only an emergency fallback
+  // if the network request fails.
   const FORM_CONFIG = {
     contactEmail: "slavanad@mail.grokbot.com",
-    googleFormAction: "",
-    googleFields: { email: "", intent: "", focus: "" },
-    web3formsKey: ""
+    endpoint: "https://formsubmit.co/ajax/slavanad@mail.grokbot.com",
+    softTimeoutMs: 15000,
+    hardTimeoutMs: 150000
   };
 
   const PAGE_SIZE = 50;
@@ -494,80 +493,97 @@
   function wireCtaForm(formId, msgId, metricKey, label) {
     const form = $(formId);
     const msg = $(msgId);
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const email = form.elements.email.value.trim();
-      const focus = (form.elements.focus.value || "").trim();
-      const intent = form.dataset.intent;
-      if (!email) return;
+    const btn = form.querySelector("button[type=submit]");
+    const btnText = btn.textContent;
+    let busy = false;
 
-      pingMetric(metricKey);
+    function okText(type, email) {
+      return type === "pro_reserve_15"
+        ? "\u2705 Pro $15/mo early-access spot reserved! No charge today \u2014 we will email " + email + " when Funder990 Pro launches."
+        : "\u2705 You're on the list! We will email " + email + " with the free weekly alerts digest.";
+    }
 
-      if (FORM_CONFIG.googleFormAction && FORM_CONFIG.googleFields.email) {
-        const tmp = document.createElement("form");
-        tmp.method = "POST";
-        tmp.action = FORM_CONFIG.googleFormAction;
-        tmp.target = "funder990_form_sink";
-        const pairs = [
-          [FORM_CONFIG.googleFields.email, email],
-          [FORM_CONFIG.googleFields.intent, intent],
-          [FORM_CONFIG.googleFields.focus, focus]
-        ];
-        pairs.forEach(([k, v]) => {
-          if (!k) return;
-          const inp = document.createElement("input");
-          inp.type = "hidden";
-          inp.name = k;
-          inp.value = v;
-          tmp.appendChild(inp);
-        });
-        document.body.appendChild(tmp);
-        tmp.submit();
-        tmp.remove();
-        form.hidden = true;
-        msg.hidden = false;
-        msg.textContent = intent === "reserve_15_pro"
-          ? "Reserved! No charge today — we will email " + email + " when Funder990 Pro ($15/mo) launches."
-          : "You're on the free weekly alerts list! We will email " + email + " with the next digest.";
-        return;
-      }
-
-      if (FORM_CONFIG.web3formsKey) {
-        try {
-          const r = await fetch("https://api.web3forms.com/submit", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Accept: "application/json" },
-            body: JSON.stringify({
-              access_key: FORM_CONFIG.web3formsKey,
-              subject: "[Funder990] " + label,
-              email,
-              intent,
-              focus
-            })
-          });
-          if (r.ok) {
-            form.hidden = true;
-            msg.hidden = false;
-            msg.textContent = intent === "reserve_15_pro"
-              ? "Reserved! No charge today — we will email " + email + " when Funder990 Pro ($15/mo) launches."
-              : "You're on the free weekly alerts list! We will email " + email + " with the next digest.";
-            return;
-          }
-        } catch (_) {}
-      }
-
-      // Honest direct email fallback when no silent form backend is configured yet
+    function showFallback(payload) {
       const subj = encodeURIComponent("[Funder990] " + label);
       const body = encodeURIComponent(
-        "Intent: " + intent + "\nEmail: " + email + "\nState/Cause Focus: " + (focus || "(not specified)") + "\nSource: Funder990 Phase 0 Pilot"
+        "Type: " + payload.type + "\nEmail: " + payload.email + "\nState/Cause Focus: " + (payload.focus || "(not specified)") +
+        "\nNote: " + (payload.note || "(none)") + "\nSource: Funder990 Phase 0 Pilot"
       );
-      const mailtoHref = "mailto:" + FORM_CONFIG.contactEmail + "?subject=" + subj + "&body=" + body;
+      const href = "mailto:" + FORM_CONFIG.contactEmail + "?subject=" + subj + "&body=" + body;
+      form.hidden = false;
+      msg.className = "cta-msg cta-msg-warn";
       msg.hidden = false;
-      msg.innerHTML =
-        '<strong>Almost done — confirm your ' + esc(label) + ':</strong> ' +
-        'Click <a href="' + mailtoHref + '">send pre-filled email to ' + esc(FORM_CONFIG.contactEmail) + '</a> (opens your mail app) so we can add <strong>' + esc(email) + '</strong>. ' +
-        (intent === "reserve_15_pro" ? "No payment is collected during the pilot." : "");
-      window.location.href = mailtoHref;
+      msg.dataset.state = "failed";
+      msg.innerHTML = "We couldn't reach the form service just now. No worries \u2014 <a href=\"" + href + "\">click here to send it by email instead</a> (" + esc(FORM_CONFIG.contactEmail) + ").";
+    }
+
+    function showSuccess(payload, pending) {
+      form.hidden = true;
+      msg.className = "cta-msg cta-msg-ok";
+      msg.hidden = false;
+      msg.setAttribute("role", "status");
+      msg.textContent = okText(payload.type, payload.email);
+      msg.dataset.state = pending ? "accepted-pending" : "delivered";
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (busy) return;
+      const email = form.elements.email.value.trim();
+      if (!email) return;
+      if (form.elements._honey && form.elements._honey.value) return;
+      const focus = (form.elements.focus.value || "").trim();
+      const note = form.elements.note ? (form.elements.note.value || "").trim() : "";
+      const type = form.dataset.intent === "reserve_15_pro" ? "pro_reserve_15" : "waitlist";
+      const payload = { type, email, focus, note, page: location.href };
+
+      busy = true;
+      btn.disabled = true;
+      btn.textContent = "Sending\u2026";
+      msg.className = "cta-msg";
+      msg.hidden = false;
+      msg.dataset.state = "sending";
+      msg.textContent = "Sending your request\u2026";
+      pingMetric(metricKey);
+
+      const body = Object.assign({}, payload, {
+        _subject: "[Funder990] " + (type === "pro_reserve_15" ? "PRO RESERVE $15/mo" : "WAITLIST") + " \u2014 " + email,
+        _captcha: "false",
+        _template: "table",
+        _replyto: email
+      });
+
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      // FormSubmit can be slow under load: after the soft timeout we show the confirmation
+      // (request keeps running) and correct it with a fallback if the server later rejects it.
+      const soft = setTimeout(() => {
+        if (msg.dataset.state === "sending") showSuccess(payload, true);
+      }, FORM_CONFIG.softTimeoutMs);
+      const hard = setTimeout(() => { if (ctrl) ctrl.abort(); }, FORM_CONFIG.hardTimeoutMs);
+
+      try {
+        const r = await fetch(FORM_CONFIG.endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify(body),
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        let data = null;
+        try { data = await r.json(); } catch (_) {}
+        if (r.ok && data && (data.success === true || data.success === "true")) {
+          showSuccess(payload, false);
+        } else {
+          showFallback(payload);
+        }
+      } catch (_) {
+        showFallback(payload);
+      } finally {
+        clearTimeout(soft);
+        clearTimeout(hard);
+        busy = false;
+        btn.disabled = false;
+        btn.textContent = btnText;
+      }
     });
   }
 
