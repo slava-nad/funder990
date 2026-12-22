@@ -156,7 +156,7 @@
 
   function applyPfFilters(userTriggered) {
     const q = $("pf-search").value.trim().toLowerCase();
-    const tokens = q ? q.split(/s+/).filter(Boolean) : [];
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
     const st = $("pf-state").value;
     const cat = $("pf-cat").value;
     const size = $("pf-size").value;
@@ -267,7 +267,7 @@
   function openFoundationModal(f) {
     if (!f) return;
     pingMetric("foundation_opens");
-    const einDigits = (f.ein || "").replace(/D/g, "");
+    const einDigits = (f.ein || "").replace(/\D/g, "");
     const catLabel = pfCategories[f.cat] || "General";
 
     $("modal-title").textContent = f.n;
@@ -321,8 +321,7 @@
         lines.push("- " + g[0] + " (" + (g[1] || "US") + "): " + fmtUSDExact(g[2]) + (g[3] ? " — " + g[3] : ""));
       });
       lines.push("", "Source: IRS Form 990-PF via Funder990 (https://slava-nad.github.io/funder990/)");
-      navigator.clipboard.writeText(lines.join("
-")).then(() => {
+      navigator.clipboard.writeText(lines.join("\n")).then(() => {
         $("btn-copy-brief").textContent = "Copied Brief ✓";
         setTimeout(() => { $("btn-copy-brief").textContent = "Copy Funder Brief"; }, 2000);
       }).catch(() => {});
@@ -403,7 +402,7 @@
 
   function applyGovFilters(userTriggered) {
     const q = $("gov-search").value.trim().toLowerCase();
-    const tokens = q ? q.split(/s+/).filter(Boolean) : [];
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
     const ag = $("gov-agency").value;
     const sort = $("gov-sort").value;
 
@@ -560,10 +559,7 @@
       // Honest direct email fallback when no silent form backend is configured yet
       const subj = encodeURIComponent("[Funder990] " + label);
       const body = encodeURIComponent(
-        "Intent: " + intent + "
-Email: " + email + "
-State/Cause Focus: " + (focus || "(not specified)") + "
-Source: Funder990 Phase 0 Pilot"
+        "Intent: " + intent + "\nEmail: " + email + "\nState/Cause Focus: " + (focus || "(not specified)") + "\nSource: Funder990 Phase 0 Pilot"
       );
       const mailtoHref = "mailto:" + FORM_CONFIG.contactEmail + "?subject=" + subj + "&body=" + body;
       msg.hidden = false;
