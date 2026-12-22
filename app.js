@@ -561,22 +561,26 @@
       }, FORM_CONFIG.softTimeoutMs);
       const hard = setTimeout(() => { if (ctrl) ctrl.abort(); }, FORM_CONFIG.hardTimeoutMs);
 
-      try {
-        const r = await fetch(FORM_CONFIG.endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify(body),
-          signal: ctrl ? ctrl.signal : undefined
-        });
-        let data = null;
-        try { data = await r.json(); } catch (_) {}
-        if (r.ok && data && (data.success === true || data.success === "true")) {
-          showSuccess(payload, false);
-        } else {
-          showFallback(payload);
+      let delivered = false;
+      for (let attempt = 0; attempt < 2 && !delivered; attempt++) {
+        try {
+          const r = await fetch(FORM_CONFIG.endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify(body),
+            signal: ctrl ? ctrl.signal : undefined
+          });
+          let data = null;
+          try { data = await r.json(); } catch (_) {}
+          delivered = !!(r.ok && data && (data.success === true || data.success === "true"));
+        } catch (_) {
+          delivered = false;
+          if (ctrl && ctrl.signal.aborted) break;
         }
-      } catch (_) {
-        showFallback(payload);
+      }
+      try {
+        if (delivered) showSuccess(payload, false);
+        else showFallback(payload);
       } finally {
         clearTimeout(soft);
         clearTimeout(hard);
