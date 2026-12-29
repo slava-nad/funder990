@@ -1,28 +1,6 @@
 (() => {
   "use strict";
 
-  // Privacy-friendly, cookie-free counter (Abacus) for Phase 0 validation gate tracking
-  const TELEMETRY_NS = "funder990-phase0-2026";
-  function pingMetric(key) {
-    try {
-      fetch("https://abacus.jasoncameron.dev/hit/" + TELEMETRY_NS + "/" + encodeURIComponent(key), {
-        method: "GET",
-        mode: "cors",
-        keepalive: true
-      }).catch(() => {});
-    } catch (_) {}
-  }
-
-  // In-page form backend: FormSubmit (free, no account) delivers submissions to the project mailbox.
-  // The request is a real fetch POST (no mail client opened). mailto is only an emergency fallback
-  // if the network request fails.
-  const FORM_CONFIG = {
-    contactEmail: "slavanad@mail.grokbot.com",
-    endpoint: "https://formsubmit.co/ajax/slavanad@mail.grokbot.com",
-    softTimeoutMs: 15000,
-    hardTimeoutMs: 150000
-  };
-
   const PAGE_SIZE = 50;
   let pfAll = [];
   let pfFiltered = [];
@@ -32,9 +10,6 @@
   let govFiltered = [];
   let govPage = 1;
   let govLoaded = false;
-
-  const trackedSearches = new Set();
-  let searchDebounce = null;
 
   const $ = (id) => document.getElementById(id);
 
@@ -61,22 +36,9 @@
   }
 
   function unsBadge(uns) {
-    if (uns === 1) return '<span class="badge badge-open">Accepts Applications</span>';
-    if (uns === 0) return '<span class="badge badge-closed">Preselected Only</span>';
+    if (uns === 1) return '<span class="badge badge-cat">Application info in filing</span>';
+    if (uns === 0) return '<span class="badge badge-closed">Preselection reported</span>';
     return '<span class="badge badge-closed">Policy Unspecified</span>';
-  }
-
-  function daysUntil(isoDate) {
-    if (!isoDate) return null;
-    const t = Date.parse(isoDate + "T23:59:59Z");
-    if (isNaN(t)) return null;
-    return Math.ceil((t - Date.now()) / 86400000);
-  }
-
-  function trackUniqueSearch(sig) {
-    if (!sig || trackedSearches.has(sig)) return;
-    trackedSearches.add(sig);
-    pingMetric("unique_searches");
   }
 
   // ---- TAB SWITCHING ----
@@ -91,7 +53,6 @@
       $("panel-pf").hidden = target !== "pf";
       $("panel-gov").hidden = target !== "gov";
       if (target === "gov") {
-        pingMetric("grants_tab_views");
         if (!govLoaded) loadGrantsGov();
       }
     });
@@ -121,7 +82,7 @@
       $("stat-dollars").textContent = fmtUSD(data.total_dollars || 0);
 
       populatePfFilters();
-      applyPfFilters(false);
+      applyPfFilters();
     } catch (err) {
       $("pf-list").innerHTML = '<div class="loading-box">Failed to load foundations dataset (' + esc(err.message) + '). Please reload the page.</div>';
     }
@@ -153,7 +114,7 @@
       });
   }
 
-  function applyPfFilters(userTriggered) {
+  function applyPfFilters() {
     const q = $("pf-search").value.trim().toLowerCase();
     const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
     const st = $("pf-state").value;
@@ -191,12 +152,6 @@
 
     pfPage = 1;
     renderPfList();
-
-    if (userTriggered && (q || st || cat || size || uns !== "")) {
-      const sig = ["pf", q, st, cat, size, uns].join("|");
-      clearTimeout(searchDebounce);
-      searchDebounce = setTimeout(() => trackUniqueSearch(sig), 700);
-    }
   }
 
   function renderPfList() {
@@ -265,7 +220,6 @@
   // ---- FOUNDATION MODAL ----
   function openFoundationModal(f) {
     if (!f) return;
-    pingMetric("foundation_opens");
     const einDigits = (f.ein || "").replace(/\D/g, "");
     const catLabel = pfCategories[f.cat] || "General";
 
@@ -310,7 +264,7 @@
         "Location: " + (f.c ? f.c + ", " + f.s : f.s) + " | Cause: " + catLabel + (f.nt ? " (" + f.nt + ")" : ""),
         "Tax Year: " + f.yr + " | Total Grants Paid: " + fmtUSDExact(f.tot) + " across " + f.cnt + " grants",
         "Typical Grant: Median " + fmtUSDExact(f.med) + " (Range: " + fmtUSDExact(f.min) + " – " + fmtUSDExact(f.max) + ")",
-        "Application Policy: " + (f.uns === 1 ? "Accepts unsolicited / application info listed" : f.uns === 0 ? "Preselected organizations only" : "Unspecified"),
+        "Historical filing (verify current rules): " + (f.uns === 1 ? "Application information listed" : f.uns === 0 ? "Preselection reported" : "Unspecified"),
       ];
       if (f.web) lines.push("Website: " + f.web);
       if (f.ph) lines.push("Phone: " + f.ph);
@@ -347,9 +301,9 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
 
   // PF Event Listeners
-  $("pf-search").addEventListener("input", () => applyPfFilters(true));
+  $("pf-search").addEventListener("input", () => applyPfFilters());
   ["pf-state", "pf-cat", "pf-size", "pf-uns", "pf-sort"].forEach((id) => {
-    $(id).addEventListener("change", () => applyPfFilters(true));
+    $(id).addEventListener("change", () => applyPfFilters());
   });
   $("pf-reset").addEventListener("click", () => {
     $("pf-search").value = "";
@@ -358,7 +312,7 @@
     $("pf-size").value = "";
     $("pf-uns").value = "";
     $("pf-sort").value = "tot_desc";
-    applyPfFilters(false);
+    applyPfFilters();
   });
   $("pf-prev").addEventListener("click", () => { if (pfPage > 1) { pfPage--; renderPfList(); window.scrollTo({ top: 320, behavior: "smooth" }); } });
   $("pf-next").addEventListener("click", () => { pfPage++; renderPfList(); window.scrollTo({ top: 320, behavior: "smooth" }); });
@@ -377,7 +331,7 @@
       $("stat-fed").textContent = String(govAll.length);
       $("pill-gov").textContent = String(govAll.length);
       if (data.updated_at) {
-        $("gov-updated").textContent = "Last synced: " + data.updated_at.slice(0, 10) + " UTC · Source: Grants.gov official Search2 API (nonprofit-eligible).";
+        $("gov-updated").textContent = "Grants.gov snapshot · " + data.updated_at.slice(0, 10) + " UTC · Verify dates on Grants.gov.";
       }
 
       const agencyCounts = {};
@@ -393,13 +347,13 @@
         agSel.appendChild(opt);
       });
 
-      applyGovFilters(false);
+      applyGovFilters();
     } catch (err) {
       $("gov-tbody").innerHTML = '<tr><td colspan="5" style="text-align:center;padding:32px;color:#b91c1c;">Failed to load Grants.gov feed (' + esc(err.message) + ').</td></tr>';
     }
   }
 
-  function applyGovFilters(userTriggered) {
+  function applyGovFilters() {
     const q = $("gov-search").value.trim().toLowerCase();
     const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
     const ag = $("gov-agency").value;
@@ -425,12 +379,6 @@
 
     govPage = 1;
     renderGovTable();
-
-    if (userTriggered && (q || ag)) {
-      const sig = ["gov", q, ag].join("|");
-      clearTimeout(searchDebounce);
-      searchDebounce = setTimeout(() => trackUniqueSearch(sig), 700);
-    }
   }
 
   function renderGovTable() {
@@ -442,7 +390,7 @@
     const slice = govFiltered.slice(start, end);
 
     $("gov-count").textContent = total
-      ? "Showing " + (start + 1) + "–" + end + " of " + total + " open federal opportunities"
+      ? "Showing " + (start + 1) + "–" + end + " of " + total + " archived federal listings"
       : "No matching federal grant opportunities.";
 
     if (!slice.length) {
@@ -452,11 +400,7 @@
     }
 
     $("gov-tbody").innerHTML = slice.map((o) => {
-      const dLeft = daysUntil(o.close);
-      let closeHtml = o.close ? esc(o.close) : '<span style="color:#64748b;">Rolling / Open</span>';
-      if (dLeft !== null && dLeft >= 0 && dLeft <= 30) {
-        closeHtml += ' <span class="badge badge-warn">' + dLeft + 'd left</span>';
-      }
+      const closeHtml = o.close ? esc(o.close) : '<span style="color:#64748b;">Not recorded</span>';
       const cfdaHtml = (o.cfda && o.cfda.length)
         ? '<div class="mono" style="color:#64748b;margin-top:3px;">ALN/CFDA: ' + esc(o.cfda.join(", ")) + '</div>'
         : "";
@@ -477,124 +421,17 @@
     $("gov-next").disabled = govPage >= totalPages;
   }
 
-  $("gov-search").addEventListener("input", () => applyGovFilters(true));
-  $("gov-agency").addEventListener("change", () => applyGovFilters(true));
-  $("gov-sort").addEventListener("change", () => applyGovFilters(true));
+  $("gov-search").addEventListener("input", () => applyGovFilters());
+  $("gov-agency").addEventListener("change", () => applyGovFilters());
+  $("gov-sort").addEventListener("change", () => applyGovFilters());
   $("gov-reset").addEventListener("click", () => {
     $("gov-search").value = "";
     $("gov-agency").value = "";
     $("gov-sort").value = "close_asc";
-    applyGovFilters(false);
+    applyGovFilters();
   });
   $("gov-prev").addEventListener("click", () => { if (govPage > 1) { govPage--; renderGovTable(); } });
   $("gov-next").addEventListener("click", () => { govPage++; renderGovTable(); });
 
-  // ---- WAITLIST & $15/MO PRO RESERVE FORMS ----
-  function wireCtaForm(formId, msgId, metricKey, label) {
-    const form = $(formId);
-    const msg = $(msgId);
-    const btn = form.querySelector("button[type=submit]");
-    const btnText = btn.textContent;
-    let busy = false;
-
-    function okText(type, email) {
-      return type === "pro_reserve_15"
-        ? "\u2705 Pro $15/mo early-access spot reserved! No charge today \u2014 we will email " + email + " when Funder990 Pro launches."
-        : "\u2705 You're on the list! We will email " + email + " with the free weekly alerts digest.";
-    }
-
-    function showFallback(payload) {
-      const subj = encodeURIComponent("[Funder990] " + label);
-      const body = encodeURIComponent(
-        "Type: " + payload.type + "\nEmail: " + payload.email + "\nState/Cause Focus: " + (payload.focus || "(not specified)") +
-        "\nNote: " + (payload.note || "(none)") + "\nSource: Funder990 Phase 0 Pilot"
-      );
-      const href = "mailto:" + FORM_CONFIG.contactEmail + "?subject=" + subj + "&body=" + body;
-      form.hidden = false;
-      msg.className = "cta-msg cta-msg-warn";
-      msg.hidden = false;
-      msg.dataset.state = "failed";
-      msg.innerHTML = "We couldn't reach the form service just now. No worries \u2014 <a href=\"" + href + "\">click here to send it by email instead</a> (" + esc(FORM_CONFIG.contactEmail) + ").";
-    }
-
-    function showSuccess(payload, pending) {
-      form.hidden = true;
-      msg.className = "cta-msg cta-msg-ok";
-      msg.hidden = false;
-      msg.setAttribute("role", "status");
-      msg.textContent = okText(payload.type, payload.email);
-      msg.dataset.state = pending ? "accepted-pending" : "delivered";
-    }
-
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (busy) return;
-      const email = form.elements.email.value.trim();
-      if (!email) return;
-      if (form.elements._honey && form.elements._honey.value) return;
-      const focus = (form.elements.focus.value || "").trim();
-      const note = form.elements.note ? (form.elements.note.value || "").trim() : "";
-      const type = form.dataset.intent === "reserve_15_pro" ? "pro_reserve_15" : "waitlist";
-      const payload = { type, email, focus, note, page: location.href };
-
-      busy = true;
-      btn.disabled = true;
-      btn.textContent = "Sending\u2026";
-      msg.className = "cta-msg";
-      msg.hidden = false;
-      msg.dataset.state = "sending";
-      msg.textContent = "Sending your request\u2026";
-      pingMetric(metricKey);
-
-      const body = Object.assign({}, payload, {
-        _subject: "[Funder990] " + (type === "pro_reserve_15" ? "PRO RESERVE $15/mo" : "WAITLIST") + " \u2014 " + email,
-        _captcha: "false",
-        _template: "table",
-        _replyto: email
-      });
-
-      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-      // FormSubmit can be slow under load: after the soft timeout we show the confirmation
-      // (request keeps running) and correct it with a fallback if the server later rejects it.
-      const soft = setTimeout(() => {
-        if (msg.dataset.state === "sending") showSuccess(payload, true);
-      }, FORM_CONFIG.softTimeoutMs);
-      const hard = setTimeout(() => { if (ctrl) ctrl.abort(); }, FORM_CONFIG.hardTimeoutMs);
-
-      let delivered = false;
-      for (let attempt = 0; attempt < 2 && !delivered; attempt++) {
-        try {
-          const r = await fetch(FORM_CONFIG.endpoint, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Accept: "application/json" },
-            body: JSON.stringify(body),
-            signal: ctrl ? ctrl.signal : undefined
-          });
-          let data = null;
-          try { data = await r.json(); } catch (_) {}
-          delivered = !!(r.ok && data && (data.success === true || data.success === "true"));
-        } catch (_) {
-          delivered = false;
-          if (ctrl && ctrl.signal.aborted) break;
-        }
-      }
-      try {
-        if (delivered) showSuccess(payload, false);
-        else showFallback(payload);
-      } finally {
-        clearTimeout(soft);
-        clearTimeout(hard);
-        busy = false;
-        btn.disabled = false;
-        btn.textContent = btnText;
-      }
-    });
-  }
-
-  wireCtaForm("form-waitlist", "msg-waitlist", "waitlist_submits", "Free Weekly Alerts Waitlist");
-  wireCtaForm("form-reserve", "msg-reserve", "reserve_15_submits", "Reserve $15/mo Pro Early Access");
-
-  // Init
-  pingMetric("pageviews");
   loadFoundations();
 })();

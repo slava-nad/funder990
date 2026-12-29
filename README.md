@@ -1,8 +1,7 @@
-# Funder990 (Phase 0 Pilot)
+# Funder990 archive
 
-Free searchable directory of **5,000 active US private foundations** parsed from official IRS Form 990-PF XML filings (2026 TEOS release) + live **Grants.gov** nonprofit-eligible federal grant opportunities.
+The pilot ended in December 2026. Signups are closed. Weekly alerts and Pro will not launch.
 
-- **Live pilot:** https://slava-nad.github.io/funder990/
-- **Data sources:**
-  - IRS TEOS Form 990-PF Bulk XML (IRC §6104 public filings) + IRS EO BMF
-  - Official Grants.gov Search2 API (refreshed daily via GitHub Actions)
+[Browse historical records](https://slava-nad.github.io/funder990/). The directory uses IRS Form 990-PF filings, the Exempt Organizations Business Master File and a December 2026 Grants.gov snapshot. It includes up to six sample grants per foundation. The state filter refers to the foundation. Check current deadlines and eligibility directly with funders.
+
+Automatic refreshes are disabled. The original data and importer are retained for reference.

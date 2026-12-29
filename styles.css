@@ -43,22 +43,22 @@ a:hover { text-decoration: underline; }
   padding: 0 20px;
 }
 
-/* Pilot Top Banner */
-.pilot-banner {
+/* Archive notice */
+.archive-banner {
   background: #0f172a;
   color: #e2e8f0;
   font-size: 13px;
   padding: 8px 0;
 }
-.pilot-banner .container {
+.archive-banner .container {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
-.pilot-banner strong { color: #ffffff; }
-.pilot-banner a { color: #93c5fd; font-weight: 600; }
+.archive-banner strong { color: #ffffff; }
+.archive-banner .container { padding-block: 4px; line-height: 1.55; }
 
 /* Header */
 .site-header {
@@ -104,11 +104,6 @@ a:hover { text-decoration: underline; }
   color: var(--text-soft);
   display: block;
   margin-top: -2px;
-}
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 
 /* Buttons */
@@ -421,91 +416,6 @@ table.grants-table td {
 }
 table.grants-table tr:last-child td { border-bottom: none; }
 table.grants-table tr:hover td { background: #f8fafc; }
-
-/* Waitlist & Pro Reserve Dual CTA */
-.cta-section {
-  margin: 36px 0 28px;
-}
-.cta-section-head {
-  margin-bottom: 14px;
-}
-.cta-section-head h2 {
-  margin: 0 0 4px;
-  font-size: 22px;
-  letter-spacing: -0.02em;
-}
-.cta-section-head p {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 14.5px;
-}
-.cta-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 16px;
-}
-.cta-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 20px;
-  box-shadow: var(--shadow-sm);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-.cta-card.pro {
-  border-color: #93c5fd;
-  background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
-}
-.cta-card h3 {
-  margin: 0 0 6px;
-  font-size: 18px;
-}
-.cta-price {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--primary);
-  margin-bottom: 8px;
-}
-.cta-card p {
-  margin: 0 0 12px;
-  font-size: 14px;
-  color: var(--text-muted);
-}
-.cta-card ul {
-  margin: 0 0 14px;
-  padding-left: 18px;
-  font-size: 13.5px;
-  color: var(--text-muted);
-}
-.cta-card li { margin-bottom: 4px; }
-.cta-form {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.cta-form input {
-  padding: 9px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: 7px;
-  font-size: 14px;
-  font-family: inherit;
-}
-.cta-msg {
-  margin-top: 10px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--accent-light);
-  color: #065f46;
-  font-size: 13.5px;
-  line-height: 1.45;
-}
-.cta-msg-ok { background: #d1fae5; border: 1px solid #10b981; color: #065f46; font-weight: 600; }
-.cta-msg-warn { background: #fef3c7; color: #92400e; }
-.cta-msg-warn a { color: #92400e; }
-.cta-form button[disabled] { opacity: .65; cursor: wait; }
-.cta-msg a { font-weight: 700; color: #065f46; text-decoration: underline; }
 
 /* Modal Drawer */
 .modal-backdrop {
